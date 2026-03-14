@@ -1,0 +1,73 @@
+# Example: Release gate config for a document extraction workflow
+#
+# This tests whether a candidate model/config still correctly extracts
+# key fields from documents (invoices, contracts, etc.)
+
+name: document-extraction-gate
+description: "Gate for document AI extraction pipeline"
+
+# Baseline: the current production model/config
+baseline:
+  name: production-v2.3
+  description: "Current production extraction model"
+  model: "internal/doc-extract-v2.3"
+  responses:
+    "Extract invoice number from: INV-2024-0042": "INV-2024-0042"
+    "Extract total from: Total Due: $1,234.56": "$1,234.56"
+    "Extract date from: Invoice Date: March 15, 2025": "2025-03-15"
+    "Extract vendor from: Bill To: Acme Corp": "Acme Corp"
+    "Classify document: This is a medical claim form": "medical_claim"
+    "Extract patient ID from: Patient: #MRN-99012": "MRN-99012"
+
+# Candidate: the new version we want to release
+candidate:
+  name: candidate-v2.4
+  description: "Updated extraction model with new fine-tuning"
+  model: "internal/doc-extract-v2.4"
+  responses:
+    "Extract invoice number from: INV-2024-0042": "INV-2024-0042"
+    "Extract total from: Total Due: $1,234.56": "$1,234.56"
+    "Extract date from: Invoice Date: March 15, 2025": "2025-03-15"
+    "Extract vendor from: Bill To: Acme Corp": "Acme Corp"
+    "Classify document: This is a medical claim form": "medical_claim"
+    "Extract patient ID from: Patient: #MRN-99012": "MRN-99012"
+
+# Regression suites
+suites:
+  - name: invoice-extraction
+    description: "Core invoice field extraction tests"
+    tests:
+      - name: invoice-number
+        input: "Extract invoice number from: INV-2024-0042"
+        expected: "INV-2024-0042"
+        method: exact
+      - name: total-amount
+        input: "Extract total from: Total Due: $1,234.56"
+        expected: "$1,234.56"
+        method: exact
+      - name: invoice-date
+        input: "Extract date from: Invoice Date: March 15, 2025"
+        expected: "2025-03-15"
+        method: exact
+      - name: vendor-name
+        input: "Extract vendor from: Bill To: Acme Corp"
+        expected: "Acme Corp"
+        method: exact
+
+  - name: document-classification
+    description: "Document type classification tests"
+    tests:
+      - name: classify-medical-claim
+        input: "Classify document: This is a medical claim form"
+        expected: "medical_claim"
+        method: exact
+      - name: extract-patient-id
+        input: "Extract patient ID from: Patient: #MRN-99012"
+        expected: "MRN-99012"
+        method: exact
+
+# Policy thresholds
+policy:
+  min_pass_rate: 0.95
+  max_regression_delta: 0.05
+  require_approval: false

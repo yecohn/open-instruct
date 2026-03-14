@@ -1,0 +1,41 @@
+# Example: A release that SHOULD FAIL due to regressions
+#
+# The candidate model gets some things wrong that the baseline got right.
+
+name: regression-example
+description: "Demonstrates a failing release gate"
+
+baseline:
+  name: production-v2.3
+  responses:
+    "Extract total from: Total Due: $500.00": "$500.00"
+    "Extract date from: Date: Jan 1, 2025": "2025-01-01"
+    "Classify: insurance claim document": "insurance_claim"
+
+candidate:
+  name: candidate-v2.4-buggy
+  description: "This candidate has regressions"
+  responses:
+    "Extract total from: Total Due: $500.00": "$500"  # wrong format
+    "Extract date from: Date: Jan 1, 2025": "2025-01-01"
+    "Classify: insurance claim document": "general_document"  # misclassified
+
+suites:
+  - name: core-extraction
+    tests:
+      - name: total-extraction
+        input: "Extract total from: Total Due: $500.00"
+        expected: "$500.00"
+        method: exact
+      - name: date-extraction
+        input: "Extract date from: Date: Jan 1, 2025"
+        expected: "2025-01-01"
+        method: exact
+      - name: doc-classification
+        input: "Classify: insurance claim document"
+        expected: "insurance_claim"
+        method: exact
+
+policy:
+  min_pass_rate: 0.9
+  max_regression_delta: 0.05
